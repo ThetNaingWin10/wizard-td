@@ -297,18 +297,22 @@ public class Monster {
         int xDiff = this.targetX - initialX;
         int yDiff = this.targetY - initialY;
 
-        // Update velocity based on the differences
+        // Update velocity based on the differences, clamped so a step never overshoots the
+        // target. A speed that doesn't evenly divide CELLSIZE (e.g. a config speed of 2.5
+        // rounding to 3px/tick, since 32 % 3 != 0) would otherwise step past the target,
+        // reverse, step past it again the other way, and oscillate around it forever without
+        // ever satisfying the exact-equality arrival check below, leaving the monster stuck.
         if (xDiff > 0) {
-            this.xVel = SpeedofMonsters; // moving right
+            this.xVel = Math.min(SpeedofMonsters, xDiff); // moving right
             this.yVel = 0;
         } else if (xDiff < 0) {
-            this.xVel = -SpeedofMonsters; // moving left
+            this.xVel = -Math.min(SpeedofMonsters, -xDiff); // moving left
             this.yVel = 0;
         } else if (yDiff > 0) {
-            this.yVel = SpeedofMonsters; // moving down
+            this.yVel = Math.min(SpeedofMonsters, yDiff); // moving down
             this.xVel = 0;
         } else if (yDiff < 0) {
-            this.yVel = -SpeedofMonsters; // moving up
+            this.yVel = -Math.min(SpeedofMonsters, -yDiff); // moving up
             this.xVel = 0;
         }
 

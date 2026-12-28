@@ -254,7 +254,7 @@ public class App extends PApplet {
             int pixelY = tileY * CELLSIZE + TOPBAR;
             boolean towerexists = false;
 
-            for (Tower tower : towers) {
+            for (Tower tower : new ArrayList<>(towers)) {
                 if (pixelX == tower.getX() && pixelY == tower.getY()) {
                     System.out.println("Tower already exists");
                     if (u1_clicked) {
@@ -362,14 +362,14 @@ public class App extends PApplet {
         if (!paused) {
             virtualMillis += deltaReal * speedMultiplier;
 
-            for (Tower tower : towers) {
+            for (Tower tower : new ArrayList<>(towers)) {
                 if (virtualMillis - tower.getLastTimeShot() > tower.getFiringDelay()) {
                     tower.resetFiring();
                 }
             }
-            for (Tower tower : towers) {
+            for (Tower tower : new ArrayList<>(towers)) {
                 if (!tower.getfiring()) {
-                    for (Monster monster : monsters) {
+                    for (Monster monster : new ArrayList<>(monsters)) {
                         if (tower.checkrange(monster)) { // setting the tower_range as the json file
                             if (tower.shoot(monster, fireballs, tower.getFireballDamage(), virtualMillis)) { // use the tower's own (possibly upgraded) damage
                                 SoundManager.play("shoot");
@@ -382,7 +382,7 @@ public class App extends PApplet {
             // Move fireballs; ticked an extra time under fast-forward since movement is a fixed
             // per-call step rather than time-based like the timers above.
             for (int step = 0; step < speedMultiplier; step++) {
-                for (FireBall fireball : fireballs) {
+                for (FireBall fireball : new ArrayList<>(fireballs)) {
                     fireball.tick();
                 }
             }
@@ -392,7 +392,7 @@ public class App extends PApplet {
                 FireBall fireball = fireballIterator.next();
                 boolean hasCollided = false;
 
-                for (Monster monster : monsters) {
+                for (Monster monster : new ArrayList<>(monsters)) {
                     if (fireball.checkCollision(monster)) {
                         monster.takedamage(fireball.getdamage());
                         hasCollided = true;
@@ -416,7 +416,7 @@ public class App extends PApplet {
             }
 
             for (int step = 0; step < speedMultiplier; step++) {
-                for (Monster monster : monsters) {
+                for (Monster monster : new ArrayList<>(monsters)) {
                     monster.tick(); // Update the monster's position, state, etc.
                 }
             }
@@ -490,19 +490,19 @@ public class App extends PApplet {
         }
 
         // Drawing always happens, even while paused, so the frozen state stays visible.
-        for (Tower tower : towers) {
+        for (Tower tower : new ArrayList<>(towers)) {
             if (selectedTower == tower && (u1_clicked || u2_clicked || u3_clicked)) {
                 rangecircle(tower.getX() + 16, tower.getY() + 16, tower); // drawing the range
             }
             tower.draw(this); // drawing the tower
         }
-        for (FireBall fireball : fireballs) {
+        for (FireBall fireball : new ArrayList<>(fireballs)) {
             fireball.draw(this, fireballImage);
         }
-        for (Monster monster : monsters) {
+        for (Monster monster : new ArrayList<>(monsters)) {
             monster.draw(this); // Draw the monster on the screen
         }
-        for (Monster monster : monsters) {
+        for (Monster monster : new ArrayList<>(monsters)) {
             monster.drawDeath(this);
         }
 
@@ -902,6 +902,74 @@ public class App extends PApplet {
         }
     }
 
+    // Picks the correct path sprite/rotation for a path tile purely from which of its four
+    // neighbours are themselves path (or the wizard house), so every possible junction shape a
+    // generated maze can produce renders as a correctly connected piece:
+    //   path0 = straight (open on two opposite sides), path1 = corner (two adjacent sides),
+    //   path2 = T-junction (three sides, one closed), path3 = 4-way crossing (all sides).
+    // Rotation angles were measured directly from the sprite art's open/closed edges, combined
+    // with rotateImageByDegrees's clockwise convention (content moves left -> top -> right ->
+    // bottom -> left per +90 degrees).
+    private void drawPathTile(int positionx, int positiony, boolean up, boolean down, boolean left,
+            boolean right) {
+        int count = (up ? 1 : 0) + (down ? 1 : 0) + (left ? 1 : 0) + (right ? 1 : 0);
+
+        if (count >= 4) {
+            this.path3.draw(positionx, positiony, this);
+            return;
+        }
+
+        if (count == 3) {
+            double angle;
+            if (!up) {
+                angle = 0; // path2's base shape is missing its top side
+            } else if (!right) {
+                angle = 90;
+            } else if (!down) {
+                angle = 180;
+            } else {
+                angle = -90; // !left
+            }
+            drawRotatedPath(path2, positionx, positiony, angle);
+            return;
+        }
+
+        if (count == 2) {
+            if (up && down) {
+                drawRotatedPath(path0, positionx, positiony, 90);
+            } else if (left && right) {
+                drawRotatedPath(path0, positionx, positiony, 0);
+            } else {
+                double angle;
+                if (left && down) {
+                    angle = 0; // path1's base shape connects its left and bottom sides
+                } else if (up && left) {
+                    angle = 90;
+                } else if (up && right) {
+                    angle = 180;
+                } else {
+                    angle = -90; // down && right
+                }
+                drawRotatedPath(path1, positionx, positiony, angle);
+            }
+            return;
+        }
+
+        // A single connection (dead end) or none at all (shouldn't normally happen on a
+        // connected map): draw a straight stub oriented toward whichever side is open.
+        drawRotatedPath(path0, positionx, positiony, (up || down) ? 90 : 0);
+    }
+
+    private void drawRotatedPath(Path path, int positionx, int positiony, double angle) {
+        if (angle == 0) {
+            path.draw(positionx, positiony, this);
+            return;
+        }
+        path.setrotation(rotateImageByDegrees(path.getPImage(), angle));
+        path.draw(positionx, positiony, this);
+        path.setrotation(rotateImageByDegrees(path.getPImage(), -angle));
+    }
+
     public void background() {
         for (int y = 0; y < bg.length; y++) {
             int maxlength = 20;
@@ -962,86 +1030,19 @@ public class App extends PApplet {
                     this.grass.draw(positionx, positiony, this);
                 }
 
-                else if (temp == 'X' && nextemp == 'X' && (abovetile == ' ' || abovetile == 'S')
-                        && (belowtile == ' ' || belowtile == 'S')) {
-                    this.path0.draw(positionx, positiony, this);
-                }
-
-                else if (temp == 'X' && (nextemp == ' ' || nextemp == 'S')
-                        && (previoustemp == ' ' || previoustemp == 'S')) {
-                    path0.setrotation(rotateImageByDegrees(path0.getPImage(), 90.0));
-                    this.path0.draw(positionx, positiony, this);
-                    path0.setrotation(rotateImageByDegrees(path0.getPImage(), -90.0));
-                } // edges considered
-
-                else if (temp == 'X' && (nextemp == ' ' || nextemp == 'S')
-                        && (previoustemp == ' ' || previoustemp == 'S') && (abovetile == 'X' || abovetile == 'S')
-                        && (belowtile == 'X' || belowtile == 'S')) {
-                    path0.setrotation(rotateImageByDegrees(path0.getPImage(), 90.0));
-                    this.path0.draw(positionx, positiony, this);
-                    path0.setrotation(rotateImageByDegrees(path0.getPImage(), -90));
-                }
-
-                // changes mades to this path to allow path to be drawn no matter is there is a
-                // space or S above and below
-                else if (temp == 'X' && (abovetile == ' ' || abovetile == 'S')
-                        && (belowtile == ' ' || belowtile == 'S' && previoustemp == 'X')) {
-                    this.path0.draw(positionx, positiony, this);
-                } // the paths near the edges
-
-                else if (temp == 'X' && nextemp == 'X' && previoustemp == 'X' && abovetile == 'X' && belowtile == 'X') {
-                    this.path3.draw(positionx, positiony, this);
-                }
-
-                else if (temp == 'X' && (nextemp == ' ' || nextemp == 'S') && previoustemp == 'X'
-                        && (abovetile == ' ' || abovetile == 'S' || abovetile == ' ') && belowtile == 'X') {
-                    this.path1.draw(positionx, positiony, this);
-                } // right turn changed so that no matter if there is a space or S on the right
-                  // and top.
-
-                else if (temp == 'X' && nextemp == ' ' && previoustemp == 'X' && abovetile == 'X' && belowtile == ' ') {
-                    path1.setrotation(rotateImageByDegrees(path1.getPImage(), 90.0));
-                    this.path1.draw(positionx, positiony, this);
-                    path1.setrotation(rotateImageByDegrees(path1.getPImage(), -90.0));
-                } else if (temp == 'X' && nextemp == 'X' && previoustemp == ' '
-                        && (abovetile == ' ' || abovetile == 'S') && belowtile == 'X') {
-                    path1.setrotation(rotateImageByDegrees(path1.getPImage(), -90.0));
-                    this.path1.draw(positionx, positiony, this);
-                    path1.setrotation(rotateImageByDegrees(path1.getPImage(), 90));
-                } else if (temp == 'X' && nextemp == 'X' && previoustemp == ' '
-                        && (abovetile == 'X' || abovetile == 'S') && (belowtile == ' ') || belowtile == 'S') {
-                    path1.setrotation(rotateImageByDegrees(path1.getPImage(), 180.0));
-                    this.path1.draw(positionx, positiony, this);
-                    path1.setrotation(rotateImageByDegrees(path1.getPImage(), -180.0));
-                }
-
-                else if (temp == 'X' && nextemp == 'X' && previoustemp == 'X' && (abovetile == 'S' || abovetile == ' ')
-                        && belowtile == 'X') {
-                    this.path2.draw(positionx, positiony, this);
-                } // intersection without rotation
-                else if (temp == 'X' && (nextemp == 'X') && previoustemp == 'X' && abovetile == 'X'
-                        && belowtile == ' ') {
-                    path2.setrotation(rotateImageByDegrees(path2.getPImage(), 180.0));
-                    this.path2.draw(positionx, positiony, this);
-                    path2.setrotation(rotateImageByDegrees(path2.getPImage(), -180.0));
-                } //
-                else if (temp == 'X' && (nextemp == ' ' || nextemp == 'S') && previoustemp == 'X' && abovetile == 'X'
-                        && belowtile == 'X') {
-                    path2.setrotation(rotateImageByDegrees(path2.getPImage(), 90.0));
-                    this.path2.draw(positionx, positiony, this);
-                    path2.setrotation(rotateImageByDegrees(path2.getPImage(), -90.0));
-                } //
-                  // implementation of the wizard house is still needed.
-                  // potential error for wizard not appearing in lvl1 is, a grass is covering
-                  // above it
-
-                // Safety net: this adjacency chain only covers the specific junction shapes that
-                // existed in the static level*.txt files. A procedurally generated map can create
-                // orthogonal path/junction shapes none of those patterns match, which otherwise
-                // left the tile completely undrawn (a blank hole in the path). Any 'X' tile that
-                // fell through every case above still gets a plain path texture.
                 else if (temp == 'X') {
-                    this.path0.draw(positionx, positiony, this);
+                    // Connect this tile to whichever of its four neighbours are themselves path
+                    // (or the wizard house), then pick the matching sprite/rotation from that
+                    // exact bitmask. This replaces a long chain of ad-hoc patterns that only
+                    // covered the specific junction shapes present in the original static
+                    // level*.txt files: a procedurally generated maze can produce any of the
+                    // other combinations too, and every one of them now renders correctly
+                    // connected instead of leaving gaps or mismatched pieces.
+                    boolean up = abovetile == 'X' || abovetile == 'W';
+                    boolean down = belowtile == 'X' || belowtile == 'W';
+                    boolean left = previoustemp == 'X' || previoustemp == 'W';
+                    boolean right = nextemp == 'X' || nextemp == 'W';
+                    drawPathTile(positionx, positiony, up, down, left, right);
                 }
 
             }
