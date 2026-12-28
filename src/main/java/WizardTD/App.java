@@ -1035,6 +1035,15 @@ public class App extends PApplet {
                   // potential error for wizard not appearing in lvl1 is, a grass is covering
                   // above it
 
+                // Safety net: this adjacency chain only covers the specific junction shapes that
+                // existed in the static level*.txt files. A procedurally generated map can create
+                // orthogonal path/junction shapes none of those patterns match, which otherwise
+                // left the tile completely undrawn (a blank hole in the path). Any 'X' tile that
+                // fell through every case above still gets a plain path texture.
+                else if (temp == 'X') {
+                    this.path0.draw(positionx, positiony, this);
+                }
+
             }
         }
 

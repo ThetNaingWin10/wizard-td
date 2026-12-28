@@ -82,7 +82,11 @@ public class MapGenerator {
             for (int[] move : moves) {
                 int nr = current[0] + move[0];
                 int nc = current[1] + move[1];
-                if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !visited[nr][nc]) {
+                // Never step back onto the outer border: the single entry tile is the only
+                // border cell the path may touch, otherwise every bordering row/column the walk
+                // hugs becomes its own extra "spawn point" (findstartingposition treats any X on
+                // the edge as an entry), clustering many monsters into one spot.
+                if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !visited[nr][nc] && !isBorder(nr, nc)) {
                     candidates.add(new int[] { nr, nc });
                 }
             }
@@ -137,7 +141,9 @@ public class MapGenerator {
             for (int[] move : moves) {
                 int nr = current[0] + move[0];
                 int nc = current[1] + move[1];
-                if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !visited[nr][nc]) {
+                // Same border restriction as the main path: only the branch's own entry tile
+                // may sit on the edge.
+                if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !visited[nr][nc] && !isBorder(nr, nc)) {
                     candidates.add(new int[] { nr, nc });
                 }
             }
@@ -187,6 +193,10 @@ public class MapGenerator {
             default:
                 return new int[] { pos, SIZE - 1 }; // right
         }
+    }
+
+    private static boolean isBorder(int row, int col) {
+        return row == 0 || row == SIZE - 1 || col == 0 || col == SIZE - 1;
     }
 
     // A simple guaranteed-valid layout used only if generation somehow fails every attempt.
