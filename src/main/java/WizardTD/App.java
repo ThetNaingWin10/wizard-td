@@ -50,10 +50,8 @@ public class App extends PApplet {
     int maxMonster; // quantity
     int monsterspawned = 0;
     long lastSpawnTime = 0;
-    int hp;
-    int speed;
-    int armour;
-    int mana_gained_on_kill;
+    private List<MonsterAttributes> spawnQueue = new ArrayList<>();
+    private Map<String, PImage> monsterSprites = new HashMap<>();
 
     ArrayList<Monster> monsters = new ArrayList<Monster>();
     ArrayList<Tower> towers = new ArrayList<Tower>();
@@ -143,6 +141,9 @@ public class App extends PApplet {
                 loadImage("src/main/resources/WizardTD/gremlin5.png")
         };
         this.fireballImage = loadImage("src/main/resources/WizardTD/fireball.png");
+        this.monsterSprites.put("gremlin", loadImage("src/main/resources/WizardTD/gremlin.png"));
+        this.monsterSprites.put("beetle", loadImage("src/main/resources/WizardTD/beetle.png"));
+        this.monsterSprites.put("worm", loadImage("src/main/resources/WizardTD/worm.png"));
         this.grass = new Grass(this.loadImage("src/main/resources/WizardTD/grass.png"));
         this.shrub = new Shrub(this.loadImage("src/main/resources/WizardTD/shrub.png"));
         this.path0 = new Path(this.loadImage("src/main/resources/WizardTD/path0.png"));
@@ -152,8 +153,7 @@ public class App extends PApplet {
         this.wizard = new Wizard(this.loadImage("src/main/resources/WizardTD/wizard_house.png"));
         String file_path = "config.json";
         JSONObject CONFIG = loadJSONObject(file_path);
-        String Map = CONFIG.getString("layout");
-        bg = loadStrings(Map);
+        bg = MapGenerator.generate(System.nanoTime());
 
         // mana configurations
         initialmana = CONFIG.getInt("initial_mana");
@@ -415,10 +415,6 @@ public class App extends PApplet {
                                                                                           // bounding rectangle width
             }
 
-            for (Monster monster : monsters) {
-                monster.setSpeed(this.speed);
-                monster.setArmour(this.armour);
-            }
             for (int step = 0; step < speedMultiplier; step++) {
                 for (Monster monster : monsters) {
                     monster.tick(); // Update the monster's position, state, etc.
@@ -427,14 +423,21 @@ public class App extends PApplet {
             if (!Victory) {
                 if (monsterspawned < this.maxMonster && virtualMillis - lastSpawnTime >= spawnDelay) {
                     if (!startingpositions.isEmpty()) {
-                        int random = (int) random(startingpositions.size());
-                        int[] startposition = startingpositions.get(random);
+                        int spotIndex = (int) random(startingpositions.size());
+                        int[] startposition = startingpositions.get(spotIndex);
                         int startX = startposition[0];
                         int startY = startposition[1];
                         startx = startX;
                         starty = startY;
-                        monsters.add(new Monster(loadImage("src/main/resources/WizardTD/gremlin.png"), monster(), startX,
-                                startY, deathanimation, this.hp)); // Spawn a new monster
+                        MonsterAttributes spec = spawnQueue.get(monsterspawned);
+                        PImage sprite = monsterSprites.getOrDefault(spec.getType(), monsterSprites.get("gremlin"));
+                        Monster newMonster = new Monster(sprite, monster(), startX, startY, deathanimation,
+                                spec.gethp()); // Spawn a new monster
+                        newMonster.setType(spec.getType());
+                        newMonster.setArmour(spec.getArmour());
+                        newMonster.setManaGainedOnKill(spec.getManaGainedOnKill());
+                        newMonster.setSpeed(Math.max(1, Math.round((float) spec.getSpeed())));
+                        monsters.add(newMonster);
                         monsterspawned++;
                         lastSpawnTime = virtualMillis; // Update the last spawn time
                     }
@@ -471,7 +474,7 @@ public class App extends PApplet {
                 if (monster.hasfinisheddying()) {
                     monsterIterator.remove(); // Remove the monster once it has finished dying
                     if (initial_mana != initial_mana_cap) {
-                        initial_mana += this.mana_gained_on_kill; // gaining mana on kill
+                        initial_mana += Math.round(monster.getManaGainedOnKill()); // gaining mana on kill
                     }
                     SoundManager.play("death");
                 } else if (hasReachedTarget) {
@@ -567,6 +570,7 @@ public class App extends PApplet {
         lastSpawnTime = virtualMillis;
         monsterspawned = 0;
         currentWaveIndex = 0;
+        bg = MapGenerator.generate(System.nanoTime()); // fresh random map each new game
         initializeWave(currentWaveIndex);
         Victory = false;
         gameRunning = true;
@@ -595,20 +599,19 @@ public class App extends PApplet {
     }
 
     public void initializeWave(int waveIndex) {
-        // Get wave details from the configuration
-        String file_path = "config.json";
-        JSONObject CONFIG = loadJSONObject(file_path);
-        JSONObject waveData = CONFIG.getJSONArray("waves").getJSONObject(waveIndex);
+        // Flatten every monster type's quantity into one spawn queue, then shuffle so
+        // different types are interleaved through the wave instead of spawning in blocks.
+        Wave wave = waves.get(waveIndex);
+        spawnQueue = new ArrayList<>();
+        for (MonsterAttributes spec : wave.getMonsters()) {
+            for (int i = 0; i < spec.getQuantity(); i++) {
+                spawnQueue.add(spec);
+            }
+        }
+        Collections.shuffle(spawnQueue, random);
 
-        this.maxMonster = waveData.getJSONArray("monsters").getJSONObject(0).getInt("quantity");
-        this.hp = waveData.getJSONArray("monsters").getJSONObject(0).getInt("hp");
-        this.speed = waveData.getJSONArray("monsters").getJSONObject(0).getInt("speed");
-        this.armour = waveData.getJSONArray("monsters").getJSONObject(0).getInt("armour");
-        this.mana_gained_on_kill = waveData.getJSONArray("monsters").getJSONObject(0).getInt("mana_gained_on_kill");
-
-        int duration = waveData.getInt("duration");
-
-        spawnDelay = duration * 1000 / this.maxMonster;
+        this.maxMonster = spawnQueue.size();
+        spawnDelay = wave.getDuration() * 1000 / Math.max(1, this.maxMonster);
 
         // Clear and find new starting positions
         startingpositions.clear();

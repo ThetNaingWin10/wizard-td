@@ -25,7 +25,15 @@
           "speed": 2.5,
           "armour": 0.7,
           "mana_gained_on_kill": 20,
-          "quantity": 15
+          "quantity": 10
+        },
+        {
+          "type": "worm",
+          "hp": 30,
+          "speed": 3.5,
+          "armour": 0.2,
+          "mana_gained_on_kill": 15,
+          "quantity": 5
         }
       ]
     },
@@ -39,7 +47,23 @@
           "speed": 1.0,
           "armour": 0.7,
           "mana_gained_on_kill": 70,
-          "quantity": 25
+          "quantity": 15
+        },
+        {
+          "type": "worm",
+          "hp": 40,
+          "speed": 3.5,
+          "armour": 0.2,
+          "mana_gained_on_kill": 25,
+          "quantity": 5
+        },
+        {
+          "type": "beetle",
+          "hp": 400,
+          "speed": 0.5,
+          "armour": 25,
+          "mana_gained_on_kill": 150,
+          "quantity": 5
         }
       ]
     }

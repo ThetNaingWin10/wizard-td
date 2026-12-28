@@ -31,11 +31,16 @@ The same actions are also available by clicking the matching buttons in the side
 
 ## Gameplay
 
+- The map is procedurally generated fresh at the start of every game (and on each restart): a new random path from one or more edge spawn points to the wizard's house, decorated with shrubs, and validated to be fully connected before play begins.
 - Monsters spawn in waves and follow the shortest path (A*) from their spawn point to the wizard's house.
+- Each wave can mix multiple monster types (`gremlin`, `beetle`, `worm`), each with its own health, speed, armour, mana reward and sprite; types are interleaved throughout the wave rather than spawning in blocks.
+  - `gremlin`: balanced all-rounder.
+  - `beetle`: slow but very tanky, worth a lot of mana.
+  - `worm`: fast and fragile, worth little mana.
 - Each tower automatically fires fireballs at monsters within range, at a rate determined by the tower's firing speed.
 - Killing monsters and passive regeneration grant mana, which is spent on placing and upgrading towers and casting the mana pool spell.
 - Losing all mana (going negative) ends the game in defeat; clearing all waves ends it in victory.
-- Wave count, monster stats and tower costs are configured in `config.json`; the map layout is read from the `layout` field there (e.g. `level3.txt`).
+- Wave count, monster types/stats and tower costs are configured in `config.json`; the map is always generated at runtime rather than loaded from a file.
 
 ## Tests
 
