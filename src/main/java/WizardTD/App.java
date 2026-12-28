@@ -873,17 +873,31 @@ public class App extends PApplet {
                 int positionx = x * CELLSIZE;
                 int positiony = y * CELLSIZE + TOPBAR;
 
-                if (temp == 'W' && nextemp == 'X') {
-                    this.grass.draw(positionx, positiony, this);
-                    this.wizard.draw(positionx, positiony - 10, this);
+                if (temp != 'W') {
+                    continue;
                 }
-                if (temp == 'W' && abovetile == 'X') {
+                // The static levels only ever had the path approach the house from the right or
+                // above, so those were the only two cases handled here; a procedurally generated
+                // map's path can approach from any side, so all four are covered (the background
+                // grass under the house is now always drawn by background() regardless of this).
+                if (nextemp == 'X') {
+                    this.wizard.draw(positionx, positiony - 10, this);
+                } else if (abovetile == 'X') {
                     wizard.setrotation(rotateImageByDegrees(this.wizard.getPImage(), -90));
-                    this.grass.draw(positionx, positiony, this);
                     this.wizard.draw(positionx - 7, positiony - 10, this);
                     wizard.setrotation(rotateImageByDegrees(this.wizard.getPImage(), 90));
+                } else if (previoustemp == 'X') {
+                    wizard.setrotation(rotateImageByDegrees(this.wizard.getPImage(), 180));
+                    this.wizard.draw(positionx, positiony - 10, this);
+                    wizard.setrotation(rotateImageByDegrees(this.wizard.getPImage(), -180));
+                } else if (belowtile == 'X') {
+                    wizard.setrotation(rotateImageByDegrees(this.wizard.getPImage(), 90));
+                    this.wizard.draw(positionx - 7, positiony - 10, this);
+                    wizard.setrotation(rotateImageByDegrees(this.wizard.getPImage(), -90));
+                } else {
+                    // No adjacent path tile detected; draw unrotated so the house is never hidden.
+                    this.wizard.draw(positionx, positiony - 10, this);
                 }
-
             }
         }
     }
@@ -940,6 +954,12 @@ public class App extends PApplet {
 
                 else if (temp == 'S') {
                     this.shrub.draw(positionx, positiony, this);
+                }
+
+                else if (temp == 'W') {
+                    // Grass backdrop under the wizard house; the house sprite itself is drawn on
+                    // top afterwards by wizard(), regardless of which side the path approaches from.
+                    this.grass.draw(positionx, positiony, this);
                 }
 
                 else if (temp == 'X' && nextemp == 'X' && (abovetile == ' ' || abovetile == 'S')
