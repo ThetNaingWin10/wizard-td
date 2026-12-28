@@ -132,9 +132,7 @@ public class MapGenerator {
                 }
                 return;
             }
-            if (step > 0) {
-                branchCells.add(current);
-            }
+            branchCells.add(current);
 
             int[][] moves = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
             List<int[]> candidates = new ArrayList<>();
