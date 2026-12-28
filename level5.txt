@@ -1,0 +1,21 @@
+    X   SSSSSSSSSSSS
+    X    SSSSSSSSSSS
+    X     SSSSSSSSSS
+    X      SSSSSSSSS
+    X       SSSSSSSS
+    WXXXXXXXXXXXXXXX
+    X       SSSSSSSS
+    X      SSSSSSSSS
+    X     SSSSSSSSSS
+    X    SSSSSSSSSSS
+    X   SSSSSSSSSSSS
+S S S S S S S S S S 
+ S S S S S S S S S S
+S S S S S S S S S S 
+ S S S S S S S S S S
+S S S S S S S S S S 
+ S S S S S S S S S S
+S S S S S S S S S S 
+ S S S S S S S S S S
+SSSSSSSSSSSSSSSSSSSS
+    
